@@ -69,7 +69,7 @@ export:
 refresh: update
 
 reset-db:
-	node -e "const { db, initializeDatabase } = require('./db'); db.exec('PRAGMA foreign_keys = OFF; BEGIN IMMEDIATE; DELETE FROM messages; DELETE FROM user_last_view; DELETE FROM users; DELETE FROM rooms; DELETE FROM sqlite_sequence WHERE name IN (\'users\', \'messages\'); COMMIT; PRAGMA foreign_keys = ON;'); initializeDatabase(); console.log('SQLite data reset complete. Tables preserved.');"
+	node -e "const { db, initializeDatabase } = require('./src/db'); db.exec('PRAGMA foreign_keys = OFF; BEGIN IMMEDIATE; DELETE FROM messages; DELETE FROM user_last_view; DELETE FROM users; DELETE FROM rooms; DELETE FROM sqlite_sequence WHERE name IN (\'users\', \'messages\'); COMMIT; PRAGMA foreign_keys = ON;'); initializeDatabase(); console.log('SQLite data reset complete. Tables preserved.');"
 
 reset-logs:
 	@rm -f data/logs/auth.log data/logs/http.log data/logs/message.log data/logs/error.log

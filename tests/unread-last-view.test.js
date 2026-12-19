@@ -9,8 +9,8 @@ function loadDbModule() {
   const tempDbPath = path.join(tempDir, 'chat.db');
   process.env.DB_PATH = tempDbPath;
 
-  delete require.cache[require.resolve('../db.js')];
-  return require('../db.js');
+  delete require.cache[require.resolve('../src/db.js')];
+  return require('../src/db.js');
 }
 
 test('initializeDatabase creates default users and rooms', () => {

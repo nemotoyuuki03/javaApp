@@ -1,6 +1,6 @@
 # 通信内容の分析資料
 
-> `（記入）` の部分は、まだ観測していない場面。キャプチャした結果で埋める。取り方は [wireshark-capture-guide.md](wireshark-capture-guide.md) を参照。
+> `（記入）` の部分は、まだ観測していない場面。キャプチャした結果で埋める。取り方は [wireshark-capture-guide.md](../guides/wireshark-capture-guide.md) を参照。
 > **12月19日の観測で分かったこと**は「4. 場面ごとの分析」の **【観測済み】** の項目に書いた。
 
 ## 0. 後で見返す手順（保存したファイルを開く）

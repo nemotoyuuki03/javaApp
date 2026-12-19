@@ -15,7 +15,6 @@ const {
   getUserLastView,
   saveUserLastView,
   getUnreadCountsForUser,
-  getUserRoomLastOpened,
   saveUserRoomLastOpened,
 } = require('./db');
 const logger = require('./logger');
@@ -29,10 +28,11 @@ const sessions = new Map();
 const roomClients = new Map();
 const userClients = new Map();
 const PORT = process.env.PORT || 3001;
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(PUBLIC_DIR));
 
 app.use((req, res, next) => {
   logger.http.info('HTTP request', {
@@ -59,17 +59,6 @@ app.use((req, res, next) => {
   });
 
   next();
-});
-
-app.use((err, req, res, next) => {
-  logger.error.error('Unhandled application error', {
-    method: req.method,
-    url: req.originalUrl,
-    message: err && err.message,
-    stack: err && err.stack,
-  });
-
-  res.status(500).json({ error: 'サーバー内部エラーが発生しました。' });
 });
 
 // Cookie文字列をオブジェクト形式に変換してセッション情報を取り出す。
@@ -170,8 +159,6 @@ app.post('/api/login', (req, res) => {
   logger.auth.info('User logged in', {
     userId: user.id,
     username: user.username,
-    token,
-    lastView,
   });
 
   res.setHeader('Set-Cookie', `chat_session=${token}; Path=/; HttpOnly; SameSite=Lax`);
@@ -188,7 +175,6 @@ app.post('/api/logout', (req, res) => {
   if (token) {
     const session = sessions.get(token);
     logger.auth.info('User logged out', {
-      token,
       userId: session ? session.userId : null,
       username: session ? session.username : null,
     });
@@ -200,11 +186,6 @@ app.post('/api/logout', (req, res) => {
 
 app.get('/api/rooms', requireAuth, (_req, res) => {
   return res.json({ rooms: getRooms() });
-});
-
-app.get('/api/history', requireAuth, (req, res) => {
-  const roomId = String(req.query.roomId || 'general');
-  return res.json({ messages: getRoomMessages(roomId) });
 });
 
 app.post('/api/room-opened', requireAuth, (req, res) => {
@@ -430,25 +411,12 @@ wss.on('connection', (ws, req) => {
         return;
       }
 
-      if (data.type === 'history') {
-        const roomId = String(data.roomId || 'general');
-        const messages = getRoomMessages(roomId);
-        ws.send(JSON.stringify({ type: 'history', roomId, messages }));
-        logger.message.info('History requested by client', {
-          userId: ws.user?.id,
-          roomId,
-          messageCount: messages.length,
-        });
-        return;
-      }
-
       logger.message.warn('Invalid WebSocket payload', {
         userId: ws.user?.id,
-        data,
+        type: data.type,
       });
       ws.send(JSON.stringify({ type: 'error', message: '不正なデータ形式です。' }));
     } catch (error) {
-      console.error('WebSocket message parse error:', error);
       logger.message.error('WebSocket message parse error', {
         userId: ws.user?.id,
         error: error.message,
@@ -458,14 +426,14 @@ wss.on('connection', (ws, req) => {
   });
 
   ws.on('close', () => {
+    const roomId = ws.roomId;
     leaveRoom(ws);
     unregisterUserSocket(ws, ws.user?.id);
     logger.auth.info('WebSocket disconnected', {
       userId: ws.user?.id,
       username: ws.user?.username,
-      roomId: ws.roomId,
+      roomId,
     });
-    console.log(`[ws] ${ws.user.username} disconnected`);
   });
 
   ws.on('error', (error) => {
@@ -474,16 +442,26 @@ wss.on('connection', (ws, req) => {
       username: ws.user?.username,
       error: error.message,
     });
-    console.error('[ws] client error:', error.message);
   });
 
   ws.send(JSON.stringify({ type: 'system', message: `ようこそ、${ws.user.username} さん。` }));
   joinRoom(ws, 'general');
-  console.log(`[ws] ${ws.user.username} connected`);
 });
 
 app.get(/^(?!\/api|\/health).+$/, (_req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
+});
+
+// ルートで発生した例外を記録し、内部情報を含まないエラー応答を返す（必ず最後に登録する）。
+app.use((err, req, res, _next) => {
+  logger.error.error('Unhandled application error', {
+    method: req.method,
+    url: req.originalUrl,
+    message: err && err.message,
+    stack: err && err.stack,
+  });
+
+  res.status(500).json({ error: 'サーバー内部エラーが発生しました。' });
 });
 
 server.listen(PORT, () => {

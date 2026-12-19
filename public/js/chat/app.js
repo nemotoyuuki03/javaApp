@@ -119,31 +119,9 @@ function saveScrollPositionDebounced() {
   }, 200);
 }
 
-// 保存済みスクロール位置を元に画面位置を復元する。
-function restoreScrollPosition(scrollPosition = state.lastView.scrollPosition) {
-  ChatView.restoreScrollPosition(scrollPosition);
-}
-
 // 表示中のルーム名を現在選択中の部屋に合わせて更新する。
 function updateRoomLabel() {
   ChatView.updateRoomLabel(state);
-}
-
-// メッセージがない場合の空状態を描画する。
-function renderEmptyState() {
-  ChatView.renderEmptyState();
-}
-
-// サーバーとブラウザのメッセージ形式差分を正規化する。
-function normalizeMessagePayload(message = {}) {
-  const username = message.user ?? message.username ?? message.senderName ?? 'unknown';
-  const createdAt = message.createdAt ?? message.created_at ?? new Date().toISOString();
-  return {
-    ...message,
-    user: username,
-    createdAt,
-    content: message.content ?? '',
-  };
 }
 
 // ルーム一覧を状態に応じて描画し直す。
@@ -207,7 +185,7 @@ async function selectRoom(roomId) {
     await saveLastView(previousRoomId, previousScroll);
   }
 
-  // 新しいルームの閲覧時刻を0に戻して、ルーム開封時刻を更新する。
+  // 新しいルームのスクロール位置を先頭に戻し、ルームを開いた時刻を更新する。
   setLastView(roomId, 0);
   await saveLastView(roomId, 0);
   await markRoomOpened(roomId);
@@ -222,7 +200,6 @@ async function selectRoom(roomId) {
 async function loadRooms() {
   const data = await HttpClient.fetchJson('/api/rooms');
   state.rooms = data.rooms || [];
-  state.initializeRoomStates();
   state.resetUnreadCounts();
 
   refreshRoomSelect();
@@ -315,7 +292,7 @@ function connectSocket() {
 
     if (data.type === 'message') {
       if (data.roomId === state.roomId) {
-        appendMessage(normalizeMessagePayload(data));
+        appendMessage(data);
       } else {
         refreshUnreadCounts().catch((error) => {
           console.error('Unread refresh after message failed:', error);
@@ -374,13 +351,6 @@ async function checkSession() {
 async function loginWithCredentials(username, password) {
   setError('');
 
-  // 前回のユーザーと違う場合、状態をリセットして別ユーザーの未読情報が混ざらないようにする。
-  const previousUserId = state.user?.id;
-  if (previousUserId) {
-    state.roomId = 'general';
-    state.lastView = { roomId: null, scrollPosition: 0 };
-  }
-
   const data = await HttpClient.fetchJson('/api/login', {
     method: 'POST',
     body: JSON.stringify({ username, password }),
@@ -390,14 +360,7 @@ async function loginWithCredentials(username, password) {
     throw new Error(data?.error || 'ログインに失敗しました。');
   }
 
-  // 別ユーザーに切り替わった場合は部屋状態とスクロール位置を破棄する。
-  const isDifferentUser = previousUserId && previousUserId !== data.user.id;
-  if (isDifferentUser) {
-    state.roomId = 'general';
-    state.lastView = { roomId: null, scrollPosition: 0 };
-  }
-
-  // 認証成功後に画面状態を入れ替えて、未読数だけをリセットする。
+  // 認証成功後にユーザーと閲覧状態を入れ替え、前のユーザーの未読数を消す。
   state.user = data.user;
   state.lastView = data.lastView || { roomId: null, scrollPosition: 0 };
   state.resetUnreadCounts();

@@ -7,11 +7,25 @@
 
 ## 1. プロジェクト構成
 
-- `server.js`：Express（HTTP API）、WebSocket、セッション管理、ルーム参加、配信。
-- `db.js`：SQLite へのアクセスをすべて集約する。SQL はこのファイルだけに記述する。
-- `logger.js`：`data/logs/` へのカテゴリ別ログ出力。
+- `src/server.js`：Express（HTTP API）、WebSocket、セッション管理、ルーム参加、配信。
+- `src/db.js`：SQLite へのアクセスをすべて集約する。SQL はこのファイルだけに記述する。
+- `src/logger.js`：`data/logs/` へのカテゴリ別ログ出力。
 - `public/`：フレームワークなしの HTML / CSS / JavaScript。
 - `tests/`：`node:test` と `node:assert/strict` によるテスト。
+- `scripts/`：開発用のスクリプト（`capture.sh`：通信のキャプチャ）。
+- `data/`：SQLite の DB とログ（Git 管理外）。
+- `captures/`：通信のキャプチャ結果（Git 管理外）。
+
+### docs の構成
+
+| フォルダ | 内容 |
+|---|---|
+| `docs/specs/` | 要件定義書、アプリケーション仕様書、開発ガイド |
+| `docs/guides/` | 起動・実行手順、Wireshark キャプチャ手順 |
+| `docs/analysis/` | 通信内容の分析資料 |
+| `docs/daily/` | 日付別の作業記録（`MM.DD.md`） |
+| `docs/notes/` | メモ、発表のフィードバック |
+| `docs/images/` | システム構成図などの画像 |
 
 ### フロントエンドの役割
 
@@ -143,8 +157,8 @@ DOM の生成には `textContent` または `createElement` を使用する。
 
 - SQL は必ずプレースホルダ `?` を使用する。
 - SQL の文字列連結による組み立ては禁止。
-- `server.js` に SQL を直接記述しない。
-- DB 操作は `db.js` に集約する。
+- `src/server.js` に SQL を直接記述しない。
+- DB 操作は `src/db.js` に集約する。
 
 ### ログの機密情報対策
 
@@ -173,7 +187,7 @@ DOM の生成には `textContent` または `createElement` を使用する。
 
 ## 6. ログ設計
 
-ログは `logger.js` を通して出力する。
+ログは `src/logger.js` を通して出力する。
 
 書式：
 
@@ -246,7 +260,7 @@ logger.<category>.<info|warn|error>('English message', { userId, roomId, ... })
   - 例：`Fix chat messaging and unread tracking`
 - `data/` 内の DB とログはコミットしない。
 - `.gitignore` の設定を維持する。
-- 作業内容は `docs/MM.DD.md` に日付別で記録する。
+- 作業内容は `docs/daily/MM.DD.md` に日付別で記録する。
 
 ---
 
@@ -260,7 +274,7 @@ logger.<category>.<info|warn|error>('English message', { userId, roomId, ... })
 6. セキュリティと命名規則を確認する。
 7. `make test` を実行する。
 8. 失敗した場合は修正して再実行する。
-9. `docs/MM.DD.md` に作業内容を記録する。
+9. `docs/daily/MM.DD.md` に作業内容を記録する。
 
 ---
 

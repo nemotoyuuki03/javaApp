@@ -66,22 +66,37 @@
         return;
       }
 
-      this.elements.roomList.innerHTML = '';
+      this.elements.roomList.replaceChildren();
       for (const room of state.rooms) {
         const unreadCount = state.getUnreadCount(room.id);
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = `room-item ${state.roomId === room.id ? 'active' : ''} ${unreadCount > 0 ? 'has-unread' : ''}`;
+        button.className = 'room-item';
+        button.classList.toggle('active', state.roomId === room.id);
+        button.classList.toggle('has-unread', unreadCount > 0);
         button.dataset.roomId = room.id;
-        button.innerHTML = `
-          <span class='room-name-wrap'>
-            <span class='room-name'>${room.name}</span>
-            ${unreadCount > 0 ? '<span class="unread-dot" aria-label="未読メッセージあり"></span>' : ''}
-          </span>
-          ${unreadCount > 0 ? `<span class='unread-badge'>${unreadCount}</span>` : ''}
-        `;
+
+        const nameWrap = document.createElement('span');
+        nameWrap.className = 'room-name-wrap';
+        const name = document.createElement('span');
+        name.className = 'room-name';
+        name.textContent = room.name;
+        nameWrap.appendChild(name);
+        button.appendChild(nameWrap);
+
+        if (unreadCount > 0) {
+          const dot = document.createElement('span');
+          dot.className = 'unread-dot';
+          dot.setAttribute('aria-label', '未読メッセージあり');
+          nameWrap.appendChild(dot);
+
+          const badge = document.createElement('span');
+          badge.className = 'unread-badge';
+          badge.textContent = String(unreadCount);
+          button.appendChild(badge);
+        }
+
         button.addEventListener('click', () => {
-          state.roomId = room.id;
           window.selectRoom(room.id);
         });
         this.elements.roomList.appendChild(button);
@@ -94,13 +109,15 @@
         return;
       }
 
-      this.elements.roomSelect.innerHTML = state.rooms
-        .map((room) => {
-          const unreadCount = state.getUnreadCount(room.id);
-          const suffix = unreadCount > 0 ? `（${unreadCount}）` : '';
-          return `<option value="${room.id}">${room.name}${suffix}</option>`;
-        })
-        .join('');
+      const options = state.rooms.map((room) => {
+        const unreadCount = state.getUnreadCount(room.id);
+        const suffix = unreadCount > 0 ? `（${unreadCount}）` : '';
+        const option = document.createElement('option');
+        option.value = room.id;
+        option.textContent = `${room.name}${suffix}`;
+        return option;
+      });
+      this.elements.roomSelect.replaceChildren(...options);
 
       if (state.roomId) {
         this.elements.roomSelect.value = state.roomId;
@@ -129,23 +146,25 @@
 
     // メッセージを1件追加して表示する。
     appendMessage(message, currentUserName) {
-      const normalized = {
-        ...message,
-        user: message.user ?? message.username ?? message.senderName ?? 'unknown',
-        createdAt: message.createdAt ?? message.created_at ?? new Date().toISOString(),
-        content: message.content ?? '',
-      };
-      const username = normalized.user;
-      const createdAt = normalized.createdAt;
+      const username = message.user ?? message.username ?? 'unknown';
+      const createdAt = message.createdAt ?? new Date().toISOString();
       const item = document.createElement('div');
-      item.className = `message ${username === currentUserName ? 'mine' : ''}`;
-      item.innerHTML = `
-        <div class="message-header">
-          <span>${username}</span>
-          <span>${new Date(createdAt).toLocaleString('ja-JP')}</span>
-        </div>
-        <div class="message-content">${normalized.content}</div>
-      `;
+      item.className = 'message';
+      item.classList.toggle('mine', username === currentUserName);
+
+      const header = document.createElement('div');
+      header.className = 'message-header';
+      const sender = document.createElement('span');
+      sender.textContent = username;
+      const time = document.createElement('span');
+      time.textContent = new Date(createdAt).toLocaleString('ja-JP');
+      header.append(sender, time);
+
+      const content = document.createElement('div');
+      content.className = 'message-content';
+      content.textContent = message.content ?? '';
+
+      item.append(header, content);
       this.elements.messageList.appendChild(item);
       this.elements.messageList.scrollTop = this.elements.messageList.scrollHeight;
       this.updateLatestMessageButton();
@@ -153,7 +172,7 @@
 
     // 履歴を初期化してメッセージ一覧として再描画する。
     renderHistory(messages, state) {
-      this.elements.messageList.innerHTML = '';
+      this.elements.messageList.replaceChildren();
       if (!messages.length) {
         this.renderEmptyState();
         this.updateLatestMessageButton();
@@ -161,10 +180,7 @@
       }
 
       messages.forEach((message) => {
-        this.appendMessage({
-          ...message,
-          user: message.user ?? message.username ?? message.senderName ?? 'unknown',
-        }, state.user?.username);
+        this.appendMessage(message, state.user?.username);
       });
 
       const scrollPosition = state.lastView.roomId === state.roomId ? state.lastView.scrollPosition : 0;

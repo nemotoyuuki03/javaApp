@@ -10,7 +10,7 @@
       const data = await response.json().catch(() => ({}));
 
       if (response.status === 401) {
-        if (url === '/api/session' || url === '/api/last-view' || url === '/api/rooms' || url === '/api/history') {
+        if (url === '/api/session' || url === '/api/last-view' || url === '/api/rooms') {
           return { ok: false, error: data.error || '未認証です。', user: null, lastView: null, rooms: [] };
         }
       }

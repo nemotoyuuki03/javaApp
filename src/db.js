@@ -3,7 +3,7 @@ const path = require('node:path');
 const bcrypt = require('bcryptjs');
 const Database = require('better-sqlite3');
 
-const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'data', 'chat.db');
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'chat.db');
 const DATA_DIR = path.dirname(DB_PATH);
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -11,10 +11,8 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 const db = new Database(DB_PATH);
 db.pragma('journal_mode = WAL');
 
-migrateLegacyTables();
-
+// 既存DBの古い user_last_view / user_room_last_opened を新しい room 単位の last_opened_at 形式へ移行する。
 function migrateLegacyTables() {
-  // 既存DBの古い user_last_view / user_room_last_opened を新しい room 単位の last_opened_at 形式へ移行する。
   const userLastViewInfo = db.prepare("PRAGMA table_info(user_last_view)").all();
   const hasLastOpened = userLastViewInfo.some((column) => column.name === 'last_opened_at');
 
@@ -162,7 +160,7 @@ function initializeDatabase() {
 
 // 指定ルームで最後に開いた時刻を使って、未読数を計算する。
 function getUnreadCountByRoom(userId, roomId, openedAt = null) {
-  const targetOpenedAt = openedAt || getUserRoomLastOpened(userId, roomId).lastOpenedAt;
+  const targetOpenedAt = openedAt || getUserLastView(userId, roomId).lastOpenedAt;
   if (!targetOpenedAt) {
     return getRoomMessages(roomId).filter((message) => Number(message.userId || message.user_id) !== Number(userId)).length;
   }
@@ -337,11 +335,6 @@ function saveUserLastView(userId, roomId, scrollPosition, openedAt = new Date().
   return getUserLastView(userId, normalizedRoomId);
 }
 
-// そのユーザーの指定ルームに対する最終Open時刻を取得する。
-function getUserRoomLastOpened(userId, roomId) {
-  return getUserLastView(userId, roomId);
-}
-
 // ルームを開いたタイムスタンプを保存し、未読計算の基準にする。
 function saveUserRoomLastOpened(userId, roomId, openedAt = new Date().toISOString()) {
   const normalizedRoomId = normalizeRoomId(roomId);
@@ -372,7 +365,6 @@ module.exports = {
   createUser,
   getUserLastView,
   saveUserLastView,
-  getUserRoomLastOpened,
   saveUserRoomLastOpened,
   getUnreadCountByRoom,
   getUnreadCountsForUser,

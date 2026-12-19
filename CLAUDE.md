@@ -9,7 +9,7 @@
 - コードを変更したら必ず `make test` を実行する。
 - 既存の設計・命名規則・セキュリティルールを守る。
 - 必要最小限の変更にとどめ、既存機能を壊さない。
-- 作業内容は `docs/MM.DD.md` に記録する。
+- 作業内容は `docs/daily/MM.DD.md` に記録する。
 - 必ず日本語で回答、コメント、レビューをしてください
 - トークン数をなるべく少なくしてほしい。
 
@@ -19,16 +19,16 @@
 
 | 内容 | ファイル |
 |---|---|
-| 要件 | `docs/requirements.md` |
-| アプリケーション仕様 | `docs/chat_application_specification.md` |
-| 詳細な開発ルール | `docs/development-guide.md` |
+| 要件 | `docs/specs/requirements.md` |
+| アプリケーション仕様 | `docs/specs/chat_application_specification.md` |
+| 詳細な開発ルール | `docs/specs/development-guide.md` |
 
 ### 注意事項
 
 - 要件・仕様を推測で補わない。関連する記述を確認してから実装する。
-- 詳細な開発ルールは `docs/development-guide.md` を正とする。
+- 詳細な開発ルールは `docs/specs/development-guide.md` を正とする。
 - 仕様に関係する変更では、関連する仕様書を必ず確認する。
-- 詳細ルールが必要な場合は `docs/development-guide.md` を参照する。
+- 詳細ルールが必要な場合は `docs/specs/development-guide.md` を参照する。
 - 参照が必要なファイルを確認せずに実装を進めない。
 
 ### 作業手順
@@ -39,6 +39,6 @@
 4. 必要に応じて詳細な開発ルールを確認する。
 5. 既存設計に沿って実装する。
 6. `make test` を実行し、すべてのテストを通す。
-7. `docs/MM.DD.md` に作業内容を記録する。
+7. `docs/daily/MM.DD.md` に作業内容を記録する。
 
 **テストを実行せずに作業完了としない。**

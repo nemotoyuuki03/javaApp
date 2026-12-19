@@ -2,13 +2,13 @@
   "name": "chat-app-development",
   "version": "1.0.0",
   "description": "Realtime chat application with WebSocket, SQLite, and Docker support",
-  "main": "server.js",
+  "main": "src/server.js",
   "directories": {
     "doc": "docs"
   },
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js",
+    "start": "node src/server.js",
+    "dev": "node src/server.js",
     "test": "node --test"
   },
   "keywords": [

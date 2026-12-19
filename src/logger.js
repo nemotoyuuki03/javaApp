@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const LOG_DIR = path.join(__dirname, 'data', 'logs');
+const LOG_DIR = path.join(__dirname, '..', 'data', 'logs');
 
 function getLogPath(fileName) {
   return path.join(LOG_DIR, fileName);
@@ -52,6 +52,4 @@ module.exports = {
   message: createLogger('message.log'),
   http: createLogger('http.log'),
   error: createLogger('error.log'),
-  getLogPath,
-  writeLog,
 };
