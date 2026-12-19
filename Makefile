@@ -1,4 +1,4 @@
-.PHONY: help install start dev test up down logs clean update restart refresh reset-db reset-logs ensure-port-free
+.PHONY: help install start dev test up down logs clean update restart refresh reset-db reset-logs ensure-port-free capture export
 
 help:
 	@printf "Usage:\n"
@@ -15,6 +15,8 @@ help:
 	@printf "  make clean      - SQLiteデータと生成物を削除\n"
 	@printf "  make reset-db   - SQLiteのデータを初期化（テーブルは保持）\n"
 	@printf "  make reset-logs - アプリのログファイルをリセット\n"
+	@printf "  make capture    - 通信をキャプチャし、Ctrl+C で止めたらテキストに書き出す（captures/）\n"
+	@printf "  make export FILE=captures/xxx.pcapng - 保存済みのキャプチャをテキストに書き出す\n"
 
 ensure-port-free:
 	@set -e; \
@@ -56,6 +58,13 @@ update: ensure-port-free
 
 restart:
 	docker compose restart chat-app
+
+# Wireshark（tshark）で通信をキャプチャし、止めたら自動でテキストに書き出す。IFACE=any などで変更可。
+capture:
+	@bash scripts/capture.sh capture
+
+export:
+	@bash scripts/capture.sh export "$(FILE)"
 
 refresh: update
 

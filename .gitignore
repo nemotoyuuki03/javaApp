@@ -7,3 +7,8 @@ npm-debug.log*
 Thumbs.db
 data/chat.db-shm
 data/chat.db-wal
+
+# Wireshark キャプチャ（パスワードが写るためコミットしない）
+*.pcap
+*.pcapng
+captures/
