@@ -1,5 +1,7 @@
 const state = new ChatState();
 const pendingScrollSave = { timer: null };
+// 切断時の自動再接続用。待ち時間は 1 秒から倍々で最大 30 秒まで延ばす。
+const reconnect = { timer: null, delay: 1000, maxDelay: 30000 };
 const elements = ChatView.elements;
 
 // エラー表示を共通UIに転送する。
@@ -17,9 +19,9 @@ function showChat() {
   ChatView.showChat(state.user ? state.user.username : '-');
 }
 
-// WebSocket接続状態をUIに反映する。
-function setConnectionStatus(connected) {
-  ChatView.setConnectionStatus(connected);
+// WebSocket接続状態をUIに反映する。label 指定時はその文言を表示する。
+function setConnectionStatus(connected, label) {
+  ChatView.setConnectionStatus(connected, label);
 }
 
 // 最後に見たスクロール位置をアプリ状態に保持する。
@@ -244,27 +246,59 @@ async function loadRooms() {
 
 // WebSocket のイベントに応じて履歴・メッセージ受信・未読更新を分岐する。
 function connectSocket() {
+  clearTimeout(reconnect.timer);
+  reconnect.timer = null;
+
   if (state.socket) {
     state.socket.close();
   }
 
   const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-  state.socket = new WebSocket(`${protocol}://${window.location.host}`);
+  const socket = new WebSocket(`${protocol}://${window.location.host}`);
+  state.socket = socket;
 
   // 接続時に現在のルームへ参加して、接続状態インジケータを有効化する。
-  state.socket.addEventListener('open', () => {
+  socket.addEventListener('open', () => {
+    reconnect.delay = 1000;
     setConnectionStatus(true);
     sendSocketMessage({ type: 'join-room', roomId: state.roomId });
   });
 
-  // 切断時は UI の状態を切断扱いに戻す。
-  state.socket.addEventListener('close', () => {
-    setConnectionStatus(false);
+  socket.addEventListener('error', () => {
+    console.warn('WebSocket connection error.');
+  });
+
+  // 切断時は UI を切断扱いに戻し、ログイン中かつ現在のソケットなら再接続を予約する。
+  // ログアウトやソケット切り替えで閉じた場合は再接続しない。
+  socket.addEventListener('close', () => {
+    if (state.socket !== socket || !state.user) {
+      setConnectionStatus(false);
+      return;
+    }
+
+    const delay = reconnect.delay;
+    setConnectionStatus(false, `切断（${Math.round(delay / 1000)}秒後に再接続）`);
+    reconnect.delay = Math.min(delay * 2, reconnect.maxDelay);
+    reconnect.timer = setTimeout(() => {
+      if (state.user && state.socket === socket) {
+        connectSocket();
+      }
+    }, delay);
   });
 
   // 履歴とメッセージイベントを受けて、現在のルームか否かで処理を分ける。
-  state.socket.addEventListener('message', (event) => {
-    const data = JSON.parse(event.data);
+  socket.addEventListener('message', (event) => {
+    let data;
+    try {
+      data = JSON.parse(event.data);
+    } catch (error) {
+      // 不正なデータは破棄して処理を継続する。
+      console.error('Invalid WebSocket payload:', error);
+      return;
+    }
+    if (!data || typeof data !== 'object') {
+      return;
+    }
 
     if (data.type === 'history') {
       renderHistory(data.messages || []);
@@ -419,6 +453,8 @@ elements.logoutButton.addEventListener('click', async () => {
     }
     await HttpClient.fetchJson('/api/logout', { method: 'POST' });
     state.user = null;
+    clearTimeout(reconnect.timer);
+    reconnect.timer = null;
     if (state.socket) {
       state.socket.close();
       state.socket = null;

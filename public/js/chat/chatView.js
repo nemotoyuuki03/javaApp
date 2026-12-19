@@ -39,9 +39,9 @@
     },
 
     // WebSocket接続状態をラベルとドット色で更新する。
-    setConnectionStatus(connected) {
+    setConnectionStatus(connected, label) {
       const dot = this.elements.connectionStatus.parentElement.querySelector('.status-dot');
-      this.elements.connectionStatus.textContent = connected ? '接続中' : '切断';
+      this.elements.connectionStatus.textContent = label || (connected ? '接続中' : '切断');
       dot.classList.toggle('status-online', connected);
       dot.classList.toggle('status-offline', !connected);
     },
