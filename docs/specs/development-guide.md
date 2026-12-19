@@ -24,7 +24,7 @@
 | `docs/guides/` | 起動・実行手順、Wireshark キャプチャ手順 |
 | `docs/analysis/` | 通信内容の分析資料 |
 | `docs/daily/` | 日付別の作業記録（`MM.DD.md`） |
-| `docs/notes/` | メモ、発表のフィードバック |
+| `docs/notes/` | メモ（HTTP と WebSocket の使い分けなど） |
 | `docs/images/` | システム構成図などの画像 |
 
 ### フロントエンドの役割
